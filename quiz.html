@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big-O Master Quiz 🏆</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --success: #00b894;
+            --error: #d63031;
+            --bg: #f0f2f5;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .quiz-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 95%;
+            max-width: 600px;
+            position: relative;
+            transform: translateY(0);
+            transition: all 0.5s ease;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        h2 { color: var(--primary); text-align: center; margin-bottom: 30px; }
+
+        .question {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            color: #2d3436;
+            line-height: 1.4;
+            min-height: 80px;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option {
+            padding: 15px 20px;
+            border: 2px solid #edeff2;
+            border-radius: 12px;
+            cursor: pointer;
+            background: white;
+            font-size: 1rem;
+            transition: all 0.2s;
+            text-align: left;
+            position: relative;
+        }
+
+        .option:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #f8f7ff;
+            transform: translateX(10px);
+        }
+
+        .correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .wrong { background: var(--error) !important; color: white; border-color: var(--error); }
+
+        .btn-next {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 30px;
+            font-size: 1.1rem;
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        #score-area {
+            display: none;
+            text-align: center;
+            animation: zoomIn 0.5s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes zoomIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .feedback-icon { font-size: 3rem; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <div id="status" style="font-weight: bold; color: var(--primary); margin-bottom: 5px;"></div>
+        <div class="question" id="q-text">Sedia untuk bermula?</div>
+        <div class="options-grid" id="options-container"></div>
+        <button class="btn-next" id="btn-next" onclick="loadNextQuestion()">Teruskan ➔</button>
+    </div>
+
+    <div id="score-area">
+        <div class="feedback-icon" id="final-icon"></div>
+        <h2 id="final-title">Keputusan</h2>
+        <p id="final-score" style="font-size: 2rem; font-weight: bold;"></p>
+        <p id="feedback-msg"></p>
+        <button onclick="location.reload()" style="background:var(--primary); color:white; border:none; padding:15px 30px; border-radius:10px; cursor:pointer; margin-top:20px;">Main Semula 🔄</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { q: "Dalam Selection Sort, apakah fungsi utama 'minIndex'?", a: ["Menyimpan alamat nilai terkecil yang ditemui", "Mengira berapa banyak data", "Menukar kedudukan secara automatik"], correct: 0 },
+        { q: "Mengapa kita perlukan pembolehubah 'temp' semasa menukar nilai?", a: ["Supaya nilai asal tidak hilang (tindih)", "Supaya kod nampak lebih kemas", "Untuk mempercepatkan masa CPU"], correct: 0 },
+        { q: "Apakah Notasi Big-O untuk algoritma Selection Sort?", a: ["O(1)", "O(n)", "O(n²)"], correct: 2 },
+        { q: "Jika saiz data (n) adalah 100, berapakah kos relatif untuk O(n²)?", a: ["100", "1,000", "10,000"], correct: 2 },
+        { q: "Operasi 'get(index)' pada tatasusunan adalah contoh Big-O yang mana?", a: ["O(1) - Masa Tetap", "O(n) - Masa Linear", "O(n²) - Masa Kuadratik"], correct: 0 },
+        { q: "Gelung luar (outer loop) dalam kod anda berfungsi untuk apa?", a: ["Mencari nilai terkecil", "Menentukan petak mana yang mahu diisi", "Menghapus data yang salah"], correct: 1 },
+        { q: "Gelung dalam (inner loop) bermula dari 'i + 1'. Mengapa?", a: ["Sebab kotak sebelumnya sudah disusun", "Sebab komputer tak boleh baca index 0", "Sebab kita nak skip nombor genap"], correct: 0 },
+        { q: "Big-O mengukur masa sebenar dalam saat. Betul atau Salah?", a: ["Betul", "Salah - Ia mengukur kadar pertambahan kos/masa"], correct: 1 },
+        { q: "Antara berikut, yang manakah skalabiliti paling baik (paling laju)?", a: ["O(n²)", "O(n)", "O(1)"], correct: 2 },
+        { q: "Apakah yang berlaku pada prestasi kod O(n²) apabila data bertambah besar?", a: ["Prestasi meningkat", "Prestasi menurun secara mendadak", "Prestasi tidak berubah"], correct: 1 }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const q = quizData[currentQ];
+        const progress = ((currentQ) / quizData.length) * 100;
+        document.getElementById("progress-fill").style.width = progress + "%";
+        document.getElementById("status").innerText = `Soalan ${currentQ + 1} / 10`;
+        document.getElementById("q-text").innerText = q.q;
+        
+        const optionsDiv = document.getElementById("options-container");
+        optionsDiv.innerHTML = "";
+        
+        q.a.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "option";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsDiv.appendChild(btn);
+        });
+        document.getElementById("btn-next").style.display = "none";
+    }
+
+    function checkAnswer(choice, btn) {
+        const correct = quizData[currentQ].correct;
+        const allBtns = document.querySelectorAll(".option");
+        allBtns.forEach(b => b.disabled = true);
+
+        if (choice === correct) {
+            btn.classList.add("correct");
+            score++;
+            // Animasi confetti kecil untuk jawapan betul
+            confetti({ particleCount: 30, spread: 50, origin: { y: 0.8 } });
+        } else {
+            btn.classList.add("wrong");
+            allBtns[correct].classList.add("correct");
+        }
+        document.getElementById("btn-next").style.display = "block";
+    }
+
+    function loadNextQuestion() {
+        currentQ++;
+        if (currentQ < quizData.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById("quiz").style.display = "none";
+        document.getElementById("score-area").style.display = "block";
+        document.getElementById("progress-fill").style.width = "100%";
+        
+        const finalScore = document.getElementById("final-score");
+        finalScore.innerText = `${score} / 10`;
+
+        const icon = document.getElementById("final-icon");
+        const msg = document.getElementById("feedback-msg");
+
+        if (score === 10) {
+            icon.innerText = "👑";
+            msg.innerText = "Luar biasa! Anda adalah Big-O Master!";
+            confetti({ particleCount: 200, spread: 70, origin: { y: 0.6 } });
+        } else if (score >= 7) {
+            icon.innerText = "🌟";
+            msg.innerText = "Sangat bagus! Anda faham konsep utama.";
+        } else {
+            icon.innerText = "📚";
+            msg.innerText = "Boleh cuba lagi untuk lebih faham!";
+        }
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
